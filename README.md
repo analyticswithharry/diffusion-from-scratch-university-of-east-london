@@ -1,1 +1,1 @@
-# diffusion-from-scratch
+Diffusion Model From Scratch
