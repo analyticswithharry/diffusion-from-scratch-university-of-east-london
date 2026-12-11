@@ -1,0 +1,9 @@
+Sampler,Steps,Seconds per image
+DDIM,10,0.094
+DDIM,25,0.234
+DDIM,50,0.428
+DDIM,100,0.832
+DDPM-like,10,0.084
+DDPM-like,25,0.204
+DDPM-like,50,0.421
+DDPM-like,100,0.884

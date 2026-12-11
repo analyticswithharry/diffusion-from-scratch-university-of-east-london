@@ -1,0 +1,5 @@
+Source,Distance
+Real test images,0.3909
+"Generated, w=1.0",0.3676
+"Generated, w=3.0",0.3484
+"Generated, w=5.0",0.3586
