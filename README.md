@@ -28,8 +28,6 @@ University of East London · CN7041
 
 | # | Chapter | Topic | Notebook | Status |
 |:-:|---------|-------|----------|:------:|
-| 1 | Chapter 1 | *(add title)* | [`ch01.ipynb`](#) | To add |
-| 2 | Chapter 2 | *(add title)* | [`ch02.ipynb`](#) | To add |
 | 3 | Chapter 3 | *(add title)* | [`ch03.ipynb`](#) | To add |
 | 4 | Chapter 4 | *(add title)* | [`ch04.ipynb`](#) | To add |
 | 5 | Chapter 5 | *(add title)* | [`ch05.ipynb`](#) | To add |
