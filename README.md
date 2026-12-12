@@ -88,14 +88,47 @@ Understand how a diffusion model creates an image by gradually removing noise, a
 | **9. Save** | Show with Matplotlib and save as PNG. |
 | **10. Reusable function** | `generate_image(prompt, filename, steps, guidance, size, seed)`. |
 
-**The maths behind it**
+#### The maths behind it
 
-| Process | Formula |
-|---------|---------|
-| Forward (add noise) | `x_t = sqrt(abar_t) * x_0 + sqrt(1 - abar_t) * eps` |
-| Reverse (remove noise) | `p_theta(x_{t-1} \| x_t) = N(x_{t-1}; mu_theta(x_t, t), Sigma_theta(x_t, t))` |
-| Training objective | `L_simple = E[ \|\| eps - eps_theta(x_t, t) \|\|^2 ]` |
-| Text-conditioned | `eps_theta(x_t, t, c)`, where `c` is the encoded prompt |
+A diffusion model has two sides: a fixed **forward** process that adds noise, and a learned **reverse** process that removes it.
+
+**1. Forward process: add noise**
+
+One small step at a time:
+
+$$q(x_t \mid x_{t-1}) = \mathcal{N}\left(x_t;\ \sqrt{1-\beta_t}\,x_{t-1},\ \beta_t \mathbf{I}\right)$$
+
+Or jump straight to any step `t`:
+
+$$x_t = \sqrt{\bar{\alpha}_t}\,x_0 + \sqrt{1-\bar{\alpha}_t}\,\epsilon, \qquad \epsilon \sim \mathcal{N}(0, \mathbf{I})$$
+
+$$\alpha_t = 1-\beta_t, \qquad \bar{\alpha}_t = \prod_{s=1}^{t}\alpha_s$$
+
+**2. Reverse process: remove noise**
+
+$$p_\theta(x_{t-1} \mid x_t) = \mathcal{N}\left(x_{t-1};\ \mu_\theta(x_t, t),\ \Sigma_\theta(x_t, t)\right)$$
+
+**3. Training objective: predict the noise**
+
+$$L_{\text{simple}} = \mathbb{E}_{x_0,\,\epsilon,\,t}\left[\,\lVert \epsilon - \epsilon_\theta(x_t, t) \rVert^2\,\right]$$
+
+**4. Text conditioning**
+
+$$\epsilon_\theta(x_t, t, c)$$
+
+**Symbols**
+
+| Symbol | Meaning |
+|:------:|---------|
+| $x_0$ | Original (clean) image |
+| $x_t$ | Noisy image at timestep $t$ |
+| $\beta_t$ | Noise schedule (how much noise is added at step $t$) |
+| $\alpha_t,\ \bar{\alpha}_t$ | Signal kept at step $t$, and its running product |
+| $\epsilon$ | Random Gaussian noise that was added |
+| $\epsilon_\theta$ | Noise predicted by the neural network (U-Net) |
+| $\mu_\theta,\ \Sigma_\theta$ | Predicted mean and variance of the reverse step |
+| $c$ | Encoded text prompt |
+| $\mathcal{N}$, $\mathbf{I}$ | Gaussian distribution, identity matrix |
 
 ### Results
 
