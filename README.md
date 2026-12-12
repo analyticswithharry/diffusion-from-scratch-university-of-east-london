@@ -1,11 +1,11 @@
 <div align="center">
 
-# The Fundamentals of Artificial Intelligence
+# Diffusion Models
 
-### Hands-on notebooks: from attention to diffusion
+### Hands-on notebooks: pretrained, from scratch and fine-tuned
 
 **Hemant Thapa** · ID 4084551 · [u4084551@uel.ac.uk](mailto:u4084551@uel.ac.uk)
-University of East London · CN7041
+University of East London · CN7041 The Fundamentals of Artificial Intelligence
 
 <!-- Tech stack icons: add or remove a badge when a new chapter uses a new tool.
      Icon names come from https://simpleicons.org -->
@@ -28,12 +28,10 @@ University of East London · CN7041
 
 | # | Chapter | Topic | Notebook | Status |
 |:-:|---------|-------|----------|:------:|
-| 3 | Chapter 3 | *(add title)* | [`ch03.ipynb`](#) | To add |
-| 4 | Chapter 4 | *(add title)* | [`ch04.ipynb`](#) | To add |
-| 5 | Chapter 5 | *(add title)* | [`ch05.ipynb`](#) | To add |
-| 6 | [Chapter 6](#chapter-6--diffusion-models) | Diffusion models: from scratch and fine-tuned | [`ch06_diffusion.ipynb`](#) | Done |
+| 1 | [Segmind Tiny-SD](#chapter-1--segmind-tiny-sd) | Generate images with a pretrained Stable Diffusion pipeline | [`ch01_tiny_sd.ipynb`](#) | Done |
+| 2 | [From Scratch and Fine-Tuned](#chapter-2--from-scratch-and-fine-tuned) | Train a small U-Net, then adapt tiny-sd with LoRA | [`ch02_scratch_and_lora.ipynb`](#) | Done |
 
-Each chapter below follows the same layout: **Goal, What it does, Results, Figures, Outputs, Limitations**.
+Each chapter below follows the same layout: **Goal, What it does, Results, Outputs, Limitations**.
 
 ---
 
@@ -46,21 +44,98 @@ pip install -U torch diffusers transformers accelerate peft pillow pandas matplo
 
 **Tested on:** Apple Silicon (`mps`) with a CPU fallback. Seeds are fixed with `set_seed(42)`.
 
-**Suggested folder layout**
+**Folder layout**
 
 ```text
 .
 ├── README.md
 ├── notebooks/                 # one notebook per chapter
 ├── model_diffusion/
-│   └── tiny-sd/               # downloaded segmind/tiny-sd (Chapter 6)
-├── data_diffusion/            # generated images + meta.json (Chapter 6)
-└── runs_diffusion/            # checkpoints (Chapter 6)
+│   └── tiny-sd/               # segmind/tiny-sd, downloaded in Chapter 1
+├── data_diffusion/            # generated images + meta.json (Chapter 2)
+└── runs_diffusion/            # checkpoints (Chapter 2)
 ```
 
 ---
 
-## Chapter 6 · Diffusion Models
+## Chapter 1 · Segmind Tiny-SD
+
+> Use a small pretrained Stable Diffusion model to turn text prompts into images.
+
+<p>
+  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" alt="PyTorch">
+  <img src="https://img.shields.io/badge/Diffusers-FFD21E?style=flat-square&logo=huggingface&logoColor=black" alt="Diffusers">
+  <img src="https://img.shields.io/badge/segmind%2Ftiny--sd-0F9D58?style=flat-square" alt="tiny-sd">
+  <img src="https://img.shields.io/badge/MPS%20%2F%20CPU-000000?style=flat-square&logo=apple&logoColor=white" alt="MPS / CPU">
+</p>
+
+### Goal
+
+Understand how a diffusion model creates an image by gradually removing noise, and control the process with a text prompt and a few settings.
+
+### What it does
+
+| Step | What happens |
+|------|--------------|
+| **1. Imports** | PyTorch, Diffusers, Matplotlib, Hugging Face Hub, `Path`. |
+| **2. Inspect** | List the files and sizes of `segmind/tiny-sd` through the Hugging Face API, without downloading weights. |
+| **3. Load locally** | `StableDiffusionPipeline` with `local_files_only=True` (text encoder, U-Net and VAE). |
+| **4. Device** | Use Apple MPS if available, otherwise CPU, and enable attention slicing to save memory. |
+| **5. Prompt** | Describe the image, for example `"a red ball on green grass"`. |
+| **6. Settings** | Random seed, inference steps, guidance scale, height and width. |
+| **7. Generate** | Start from random latent noise; the U-Net predicts and removes noise step by step, guided by the prompt. |
+| **8. Decode** | The VAE decoder turns the final latent into a pixel image. |
+| **9. Save** | Show with Matplotlib and save as PNG. |
+| **10. Reusable function** | `generate_image(prompt, filename, steps, guidance, size, seed)`. |
+
+**The maths behind it**
+
+| Process | Formula |
+|---------|---------|
+| Forward (add noise) | `x_t = sqrt(abar_t) * x_0 + sqrt(1 - abar_t) * eps` |
+| Reverse (remove noise) | `p_theta(x_{t-1} \| x_t) = N(x_{t-1}; mu_theta(x_t, t), Sigma_theta(x_t, t))` |
+| Training objective | `L_simple = E[ \|\| eps - eps_theta(x_t, t) \|\|^2 ]` |
+| Text-conditioned | `eps_theta(x_t, t, c)`, where `c` is the encoded prompt |
+
+### Results
+
+**Model files** (download size 1.06 GB)
+
+| Component | Size |
+|-----------|-----:|
+| U-Net | 646.9 MB |
+| Text encoder | 246.2 MB |
+| VAE | 167.4 MB |
+
+**Default generation settings:** 25 steps, guidance 7.5, 384 x 384, seed 42.
+
+Prompts tried: a red ball in a park, a cat on a chair, a house on a hill, a cosy bookshop at night, Van Gogh's *The Starry Night*, and a meditating Buddha inside an ancient tree.
+
+### Outputs
+
+<details>
+<summary>Files this chapter produces</summary>
+
+| File | Description |
+|------|-------------|
+| `ch6_diffusion_samples.png` | Two images from one prompt |
+| `ch6_basic_prompts.png` | Three simple prompts side by side |
+| `ch6_bookshop.png` | Bookshop at night |
+| `starry_night.png` | Van Gogh style painting |
+| `buddha_painting.png` | Meditating Buddha under a Bodhi tree |
+| `buddha_inside_ancient_tree.png` | Buddha inside a hollow tree |
+
+</details>
+
+### Limitations
+
+- Tiny-SD is a small distilled model, so fine detail, faces and text are weak.
+- Results change with the seed, steps and guidance scale, and each setting was tried only a few times.
+- Quality was judged by eye, with no numeric score.
+
+---
+
+## Chapter 2 · From Scratch and Fine-Tuned
 
 > Train a small diffusion model from random weights, then adapt a pretrained one with LoRA.
 
@@ -68,24 +143,24 @@ pip install -U torch diffusers transformers accelerate peft pillow pandas matplo
   <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" alt="PyTorch">
   <img src="https://img.shields.io/badge/Diffusers-FFD21E?style=flat-square&logo=huggingface&logoColor=black" alt="Diffusers">
   <img src="https://img.shields.io/badge/PEFT%20%2F%20LoRA-8A2BE2?style=flat-square&logo=huggingface&logoColor=white" alt="PEFT LoRA">
-  <img src="https://img.shields.io/badge/Stable%20Diffusion-tiny--sd-0F9D58?style=flat-square" alt="tiny-sd">
+  <img src="https://img.shields.io/badge/pandas-150458?style=flat-square&logo=pandas&logoColor=white" alt="pandas">
 </p>
 
 ### Goal
 
-Understand how a diffusion model turns noise into an image, by building one, using one, and fine-tuning one.
+Learn how a diffusion model is trained by building one, then see how LoRA adapts a large pretrained model cheaply.
 
 ### What it does
 
 | Part | What happens |
 |------|--------------|
-| **0. Pretrained pipeline** | Load `segmind/tiny-sd` locally and generate images from text (steps, guidance, size, seed). |
 | **1. Data** | `tiny-sd` writes a labelled set: **4 colours x 6 objects x 20 = 480 images** (432 train / 24 val / 24 test, resized to 64x64). |
-| **2. Model** | Conditional **U-Net** (3.30 M parameters) with timestep embedding, colour and object labels, and self-attention (the Chapter 1 attention without the causal mask). |
+| **2. Model** | Conditional **U-Net** (3.30 M parameters) with timestep embedding, colour and object labels, and self-attention without a causal mask (every pixel looks at every pixel). |
 | **3. Training** | DDPM objective, cosine schedule, min-SNR loss weighting, EMA, classifier-free guidance (10% label dropout), AdamW with warm-up and cosine decay. |
 | **4. Sampling** | DDIM (eta = 0) and DDPM-like (eta = 1) samplers, adjustable steps and guidance scale. |
 | **5. Conditioning check** | Mean colour of generated images compared with the real class colour. |
 | **6. LoRA** | Fine-tune the pretrained `tiny-sd` U-Net (rank 8, on `to_q`, `to_k`, `to_v`, `to_out.0`) with the trigger word `mystyle`. |
+| **7. Style tests** | Try the LoRA model on scenery, design, famous painting styles and portraits. |
 
 ### Results
 
@@ -122,21 +197,10 @@ Training took about 13.6 min for 100 epochs, and the best epoch was 100.
 | DDIM | 0.094 | 0.234 | 0.428 | 0.832 |
 | DDPM-like | 0.084 | 0.204 | 0.421 | 0.884 |
 
-### Figures
-
-| Figure | What it shows |
-|--------|---------------|
-| [`ch6_dataset_samples.png`](ch6_dataset_samples.png) | Random images from the training data |
-| [`ch6_scratch_samples.png`](ch6_scratch_samples.png) | From-scratch samples, every colour and object |
-| [`ch6_cfg_scale.png`](ch6_cfg_scale.png) | Effect of the guidance scale |
-| [`ch6_denoising_steps.png`](ch6_denoising_steps.png) | Noise turning into an image |
-| [`ch6_lora_before_after.png`](ch6_lora_before_after.png) | Base model vs LoRA, same prompts and seeds |
-| [`ch6_lora_results.png`](ch6_lora_results.png) | LoRA loss curves and test loss |
-
 ### Outputs
 
 <details>
-<summary>Every file this chapter produces</summary>
+<summary>Files this chapter produces</summary>
 
 | File | Description |
 |------|-------------|
@@ -151,7 +215,10 @@ Training took about 13.6 min for 100 epochs, and the best epoch was 100.
 | `ch6_lora_scores.csv` | Base vs LoRA loss |
 | `ch6_lora_results.png` | LoRA curves and test loss |
 | `ch6_lora_before_after.png` | Same prompts and seeds, adapter off vs on |
-| `ch6_diffusion_samples.png`, `ch6_basic_prompts.png`, `ch6_bookshop.png` | Pretrained pipeline demos |
+| `lake_boat.png`, `scenery_1-5.png` | LoRA scenery tests |
+| `design_1-5.png` | LoRA design tests |
+| `famous_painting_1-5.png` | LoRA famous-painting-style tests |
+| `portrait_1-5.png` | LoRA portrait tests |
 | `runs_diffusion/ch6_unet_best.pt` | Best EMA U-Net weights |
 | `runs_diffusion/ch6_lora_best.pt` | Best LoRA adapter weights |
 
@@ -159,7 +226,7 @@ Training took about 13.6 min for 100 epochs, and the best epoch was 100.
 
 ### Run it
 
-1. Download `segmind/tiny-sd` into `model_diffusion/tiny-sd` (about 1.06 GB; keep roughly 2.5x free disk space).
+1. Finish Chapter 1 first, so `model_diffusion/tiny-sd` exists (about 1.06 GB; keep roughly 2.5x free disk space).
 2. Run the notebook top to bottom. Image generation is resumable through `meta.json`.
 3. Tip: set `epochs=5` first to check the speed, then run the full 100.
 
@@ -175,7 +242,7 @@ Training took about 13.6 min for 100 epochs, and the best epoch was 100.
 
 <!-- ============================================================
      NEW CHAPTER TEMPLATE
-     1. Update the row in the "Chapters" table at the top.
+     1. Add a row to the "Chapters" table at the top.
      2. Copy everything between START and END below the last chapter.
      3. Replace N, the title and the content. Delete any block you don't need.
      4. Stack icons: copy a badge line from the top of this file and change the name, hex colour and logo.
@@ -204,14 +271,9 @@ START
 |-------|:------:|
 | ... | ... |
 
-### Figures
-| Figure | What it shows |
-|--------|---------------|
-| [`chN_figure.png`](chN_figure.png) | ... |
-
 ### Outputs
 <details>
-<summary>Files produced</summary>
+<summary>Files this chapter produces</summary>
 
 | File | Description |
 |------|-------------|
@@ -226,11 +288,6 @@ START
 
 END
 -->
-
-## Notes
-
-- Chapters build on each other: later chapters reuse ideas from earlier ones (for example attention, train/validation/test splits, best-checkpoint saving, LoRA).
-- All work is for learning, so results are small-scale and not state of the art.
 
 <div align="center">
 
